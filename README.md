@@ -107,6 +107,7 @@ Open `android/DisanalyzerApp` in Android Studio.
 - Restrictions auto-release at end time — never locked out permanently.
 - The linked guardian receives an email when a window is scheduled. Cancelling a scheduled window sends an approval request; the window remains scheduled until the guardian approves it in the app.
 - At the scheduled start, the guardian receives an email. The student can then explicitly start a screen-share request; browser permission and guardian acceptance are both required.
+- While a focus window is active, hiding the student page or switching focus away from its browser window emails the linked guardian `this mail was distracted`. Browser background/close events are best-effort and require an active internet connection.
 
 ### 3. Graduated Distraction Control
 - **Soft warning**: distraction time hits grace limit → notify user.

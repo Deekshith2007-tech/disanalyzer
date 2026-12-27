@@ -9,6 +9,7 @@ const {
   getActiveBlock,
   distractionEventWebhook,
   getScreenShareIceServers,
+  reportPageHidden,
 } = require('../controllers/blockController');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { handleValidationErrors } = require('../middleware/error');
@@ -16,6 +17,7 @@ const { body } = require('express-validator');
 
 router.get('/', authMiddleware, listBlocks);
 router.get('/active', authMiddleware, getActiveBlock);
+router.post('/page-hidden', authMiddleware, requireRole('STUDENT'), reportPageHidden);
 router.get('/:id', authMiddleware, getBlock);
 router.get('/:id/screen-share/ice-servers', authMiddleware, getScreenShareIceServers);
 

@@ -20,6 +20,7 @@ export function ScreenShareProvider({ children }) {
   const iceConfigRef = useRef(null);
   const prepareGenerationRef = useRef(0);
   const shareGenerationRef = useRef(0);
+  const exitReportedRef = useRef(false);
   const [socketReady, setSocketReady] = useState(false);
   const [preparedBlockId, setPreparedBlockId] = useState(null);
   const [preparingBlockId, setPreparingBlockId] = useState(null);
@@ -153,6 +154,41 @@ export function ScreenShareProvider({ children }) {
       stopSharing(false);
     };
   }, [stopSharing, user]);
+
+  useEffect(() => {
+    if (!user || user.role !== 'STUDENT') return undefined;
+
+    const reportPageExit = () => {
+      if (exitReportedRef.current) return;
+      if (document.visibilityState === 'visible' && document.hasFocus()) return;
+
+      exitReportedRef.current = true;
+      api.post('/study-blocks/page-hidden').catch((error) => {
+        toast.error(
+          error.response?.data?.message || 'Unable to notify your parent about leaving the study page.'
+        );
+      });
+    };
+    const resetPageExit = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) {
+        exitReportedRef.current = false;
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') reportPageExit();
+      else resetPageExit();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', reportPageExit);
+    window.addEventListener('focus', resetPageExit);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', reportPageExit);
+      window.removeEventListener('focus', resetPageExit);
+    };
+  }, [user]);
 
   const startScreenShare = useCallback(async (blockId) => {
     if (!navigator.mediaDevices?.getDisplayMedia || !window.isSecureContext) {

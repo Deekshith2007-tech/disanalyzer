@@ -2,6 +2,7 @@ const { prisma, publishRedis } = require('../config/db');
 const { AppError } = require('../middleware/error');
 const {
   sendGuardianScheduleEmail,
+  sendGuardianPageExitEmail,
   sendCancellationRequestEmail,
 } = require('../services/sms');
 const { createIceServers } = require('../services/screenShare');
@@ -51,6 +52,82 @@ async function getScreenShareIceServers(req, res, next) {
       iceServers: createIceServers(req.user.id),
       iceTransportPolicy: 'relay',
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** POST /api/study-blocks/page-hidden */
+async function reportPageHidden(req, res, next) {
+  try {
+    const now = new Date();
+    const block = await prisma.studyBlock.findFirst({
+      where: {
+        studentId: req.user.id,
+        status: { in: ['ACTIVE', 'WARNING', 'LOCKED'] },
+        startTime: { lte: now },
+        endTime: { gt: now },
+      },
+      orderBy: { startTime: 'desc' },
+      include: {
+        student: { select: { id: true, fullName: true } },
+        guardian: {
+          select: {
+            id: true,
+            email: true,
+            emailNotificationsEnabled: true,
+          },
+        },
+      },
+    });
+
+    if (!block?.guardian) {
+      res.json({ success: true, notified: false, reason: 'no_active_guardian' });
+      return;
+    }
+
+    const guardianLink = await prisma.guardianLink.findFirst({
+      where: {
+        studentId: req.user.id,
+        guardianId: block.guardianId,
+        status: 'VERIFIED',
+      },
+      select: { id: true },
+    });
+    if (!guardianLink) {
+      throw new AppError('A verified guardian link is required to send this alert', 409);
+    }
+
+    const alert = await prisma.alert.create({
+      data: {
+        blockId: block.id,
+        studentId: req.user.id,
+        guardianId: block.guardianId,
+        kind: 'DISTRACTION',
+        channel: 'EMAIL',
+        status: 'FAILED',
+      },
+    });
+    const emailResult = await sendGuardianPageExitEmail(block.guardian);
+    if (!emailResult.success) {
+      console.warn(
+        `[Email] Page-exit alert ${alert.id} was not sent: ${emailResult.reason}`
+      );
+      res.status(502).json({
+        success: false,
+        message: 'The parent email could not be sent.',
+        reason: emailResult.reason,
+        alertId: alert.id,
+      });
+      return;
+    }
+
+    await prisma.alert.update({
+      where: { id: alert.id },
+      data: { status: 'SENT' },
+    });
+
+    res.status(201).json({ success: true, notified: true, alertId: alert.id });
   } catch (err) {
     next(err);
   }
@@ -409,6 +486,7 @@ async function distractionEventWebhook(req, res, next) {
 }
 
 module.exports = {
+  reportPageHidden,
   getScreenShareIceServers,
   listBlocks,
   getBlock,

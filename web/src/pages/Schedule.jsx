@@ -568,6 +568,8 @@ export default function Schedule() {
           ) : (
             <div className="space-y-3">
               {blocks.map((block) => {
+                const startDate = new Date(block.startTime);
+                const endDate = new Date(block.endTime);
                 const cancellationRequest = block.alerts?.find(
                   (alert) => alert.kind === 'CANCELLATION_REQUEST'
                 );
@@ -580,10 +582,13 @@ export default function Schedule() {
                           {block.mode === 'SOFT_COPY' ? 'Soft Copy session' : 'Hard Copy session'}
                         </p>
                         <p className="mt-1 text-sm text-slate-500">
-                          {new Date(block.startTime).toLocaleDateString()} ·{' '}
-                          {new Date(block.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {startDate.toLocaleDateString()} ·{' '}
+                          {startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           {' '}–{' '}
-                          {new Date(block.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {endDate.toLocaleDateString() !== startDate.toLocaleDateString()
+                            ? `${endDate.toLocaleDateString()} · `
+                            : ''}
+                          {endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${

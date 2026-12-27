@@ -149,6 +149,19 @@ async function sendGuardianBlockStartEmail(guardian, student, block) {
   return sendEmail(guardian.email, 'A study window has started', html);
 }
 
+async function sendGuardianPageExitEmail(guardian) {
+  if (!guardian.email) return { success: false, reason: 'guardian_email_missing' };
+  if (guardian.emailNotificationsEnabled === false) {
+    return { success: false, reason: 'email_notifications_disabled' };
+  }
+
+  return sendEmail(
+    guardian.email,
+    'this mail was distracted',
+    '<p>this mail was distracted</p>'
+  );
+}
+
 async function sendCancellationRequestEmail(guardian, student, block, requestId) {
   if (!guardian.email) return { success: false, reason: 'guardian_email_missing' };
   if (guardian.emailNotificationsEnabled === false) {
@@ -216,6 +229,7 @@ module.exports = {
   sendEmail,
   sendGuardianScheduleEmail,
   sendGuardianBlockStartEmail,
+  sendGuardianPageExitEmail,
   sendCancellationRequestEmail,
   sendGuardianFlashAlert,
   twilioClient,
