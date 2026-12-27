@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Disanalyzer</string>
+    <string name="accessibility_service_description">Disanalyzer accessibility service for distraction detection and app blocking.</string>
+    <string name="permission_usage_stats_title">Usage Access Permission</string>
+    <string name="permission_usage_stats_message">Disanalyzer needs Usage Access to track which apps you open during study blocks.</string>
+    <string name="permission_accessibility_title">Accessibility Permission</string>
+    <string name="permission_accessibility_message">Accessibility access lets Disanalyzer detect app switches and enforce focus blocks.</string>
+    <string name="permission_overlay_title">Display Over Apps</string>
+    <string name="permission_overlay_message">Show the focus lock screen over other apps.</string>
+    <string name="notification_channel_id">disanalyzer_enforcement</string>
+    <string name="notification_channel_name">Disanalyzer Enforcement</string>
+    <string name="notification_channel_description">Keeps study block enforcement running in the background.</string>
+    <string name="lock_title">Study Block Active</string>
+    <string name="lock_message">You\'re in a scheduled focus session. Distracting apps are temporarily blocked.</string>
+</resources>

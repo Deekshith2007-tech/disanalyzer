@@ -1,0 +1,31 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+.gradle/
+.idea/
+
+# Local data and logs
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.log
+npm-debug.log*
+
+# Local Android configuration and signing material
+local.properties
+google-services.json
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Local installers and operating-system files
+postgresql-19.0-4-windows-x64.exe
+.DS_Store
+Thumbs.db

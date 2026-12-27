@@ -1,0 +1,216 @@
+// Prisma Schema - Disanalyzer Backend
+// Database: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  GUARDIAN
+}
+
+enum LinkStatus {
+  PENDING
+  VERIFIED
+  REVOKED
+}
+
+enum BlockStatus {
+  SCHEDULED
+  ACTIVE
+  WARNING
+  LOCKED
+  COMPLETED
+}
+
+enum BlockMode {
+  SOFT_COPY
+  HARD_COPY
+}
+
+enum EventType {
+  OPENED
+  SWITCHED_AWAY
+  WARNING_ISSUED
+  BLOCK_TRIGGERED
+  BLOCK_RELEASED
+}
+
+enum VerificationType {
+  YOUTUBE
+  PDF
+  HARD_COPY_DECLARATION
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AlertChannel {
+  PUSH
+  SMS
+  EMAIL
+}
+
+enum AlertType {
+  DISTRACTION
+  CANCELLATION_REQUEST
+}
+
+enum AlertStatus {
+  SENT
+  DELIVERED
+  READ
+  ACTIONED
+  FAILED
+}
+
+enum GuardianAction {
+  DISMISS
+  CONFIRM_BLOCK
+  OVERRIDE_RELEASE
+  APPROVE_CANCEL
+  REJECT_CANCEL
+}
+
+model User {
+  id                        String   @id @default(uuid()) @db.Uuid
+  email                     String?  @unique @db.Text
+  phone                     String?  @unique @db.Text
+  passwordHash              String   @db.Text
+  role                      UserRole @default(STUDENT)
+  isVerified                Boolean  @default(false)
+  emailNotificationsEnabled Boolean  @default(true)
+  deviceToken               String?  @db.Text
+  fullName                  String   @db.Text
+  avatarUrl                 String?  @db.Text
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  // Student -> guardian links where this user is the student
+  linksAsStudent  GuardianLink[] @relation("StudentLinks")
+  // Guardian -> student links where this user is the guardian
+  linksAsGuardian GuardianLink[] @relation("GuardianLinks")
+
+  studyBlocks       StudyBlock[]       @relation("StudentBlocks")
+  guardianBlocks    StudyBlock[]       @relation("GuardianBlocks")
+  distractionEvents DistractionEvent[]
+  verifications     Verification[]
+  studentAlerts     Alert[]            @relation("StudentAlerts")
+  guardianAlerts    Alert[]            @relation("GuardianAlerts")
+
+  @@index([email])
+  @@index([phone])
+  @@index([role])
+}
+
+model GuardianLink {
+  id         String     @id @default(uuid()) @db.Uuid
+  studentId  String     @db.Uuid
+  guardianId String     @db.Uuid
+  inviteCode String     @unique @db.Text
+  status     LinkStatus @default(PENDING)
+  linkedVia  String     @db.Text // "phone" | "email"
+  verifiedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  student  User @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
+  guardian User @relation("GuardianLinks", fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([guardianId])
+  @@index([inviteCode])
+  @@index([status])
+}
+
+model StudyBlock {
+  id                 String      @id @default(uuid()) @db.Uuid
+  studentId          String      @db.Uuid
+  guardianId         String?     @db.Uuid
+  mode               BlockMode   @default(SOFT_COPY)
+  startTime          DateTime    @db.Timestamp
+  endTime            DateTime    @db.Timestamp
+  status             BlockStatus @default(SCHEDULED)
+  graceLimitMinutes  Int         @default(5)
+  distractionMinutes Int         @default(0)
+  isBlocked          Boolean     @default(false)
+  autoReleasedAt     DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  student           User               @relation("StudentBlocks", fields: [studentId], references: [id], onDelete: Cascade)
+  guardian          User?              @relation("GuardianBlocks", fields: [guardianId], references: [id], onDelete: SetNull)
+  distractionEvents DistractionEvent[]
+  verifications     Verification[]
+  alerts            Alert[]
+
+  @@index([studentId])
+  @@index([guardianId])
+  @@index([status])
+  @@index([startTime, endTime])
+}
+
+model DistractionEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  blockId     String    @db.Uuid
+  studentId   String    @db.Uuid
+  appPackage  String    @db.Text
+  appName     String?   @db.Text
+  eventType   EventType @default(OPENED)
+  durationSec Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  block   StudyBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  student User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([blockId])
+  @@index([studentId])
+  @@index([createdAt])
+}
+
+model Verification {
+  id          String             @id @default(uuid()) @db.Uuid
+  blockId     String             @db.Uuid
+  studentId   String             @db.Uuid
+  type        VerificationType   @default(YOUTUBE)
+  referenceId String             @db.Text // video id or pdf hash
+  status      VerificationStatus @default(PENDING)
+  metadata    Json               @default("{}")
+  checkedAt   DateTime?
+
+  block   StudyBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  student User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([blockId])
+  @@index([status])
+  @@index([type])
+}
+
+model Alert {
+  id             String          @id @default(uuid()) @db.Uuid
+  blockId        String          @db.Uuid
+  studentId      String          @db.Uuid
+  guardianId     String          @db.Uuid
+  kind           AlertType       @default(DISTRACTION)
+  channel        AlertChannel    @default(PUSH)
+  status         AlertStatus     @default(SENT)
+  guardianAction GuardianAction?
+  respondedAt    DateTime?
+  createdAt      DateTime        @default(now())
+
+  block    StudyBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  student  User       @relation("StudentAlerts", fields: [studentId], references: [id], onDelete: Cascade)
+  guardian User       @relation("GuardianAlerts", fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@index([guardianId])
+  @@index([status])
+  @@index([createdAt])
+}
