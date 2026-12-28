@@ -3,11 +3,9 @@ const { createClient } = require('redis');
 
 const prisma = new PrismaClient();
 let redisUnavailableLogged = false;
-const redisUrl = process.env.REDIS_URL || (
-  process.env.REDIS_HOST
-    ? `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT || 6379}`
-    : 'redis://localhost:6379'
-);
+const redisUrl = process.env.REDIS_HOST
+  ? `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT || 6379}`
+  : process.env.REDIS_URL || 'redis://localhost:6379';
 
 const redisClient = createClient({
   url: redisUrl,
