@@ -15,8 +15,16 @@ services:
         fromDatabase:
           name: disanalyzer-db
           property: connectionString
-      - key: REDIS_URL
-        value: "redis://${{disanalyzer-cache.host}}:${{disanalyzer-cache.port}}"
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: disanalyzer-cache
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: disanalyzer-cache
+          property: port
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
