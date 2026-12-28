@@ -50,6 +50,82 @@ async function listStudents(req, res, next) {
   }
 }
 
+/** POST /api/guardian/invites/accept - redeem a student's invite code */
+async function acceptInvite(req, res, next) {
+  try {
+    const rawCode = req.body.inviteCode;
+    if (typeof rawCode !== 'string') {
+      throw new AppError('Invite code is required', 400);
+    }
+
+    const inviteCode = rawCode.trim().replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-F0-9]{24}$/.test(inviteCode)) {
+      throw new AppError('Enter the 24-character invite code from the student', 400);
+    }
+
+    const invite = await prisma.guardianLink.findUnique({ where: { inviteCode } });
+    if (!invite || invite.status !== 'PENDING' || invite.guardianId) {
+      throw new AppError('Invite code is invalid or has already been used', 404);
+    }
+
+    const now = new Date();
+    if (!invite.expiresAt || invite.expiresAt <= now) {
+      throw new AppError('Invite code expired. Ask the student to generate another.', 410);
+    }
+
+    const student = await prisma.user.findUnique({
+      where: { id: invite.studentId },
+      select: { id: true, fullName: true, email: true, phone: true, role: true },
+    });
+    if (!student || student.role !== 'STUDENT') {
+      throw new AppError('Student account for this invite was not found', 404);
+    }
+
+    const existingLink = await prisma.guardianLink.findFirst({
+      where: {
+        studentId: student.id,
+        guardianId: req.user.id,
+        status: 'VERIFIED',
+      },
+    });
+    if (existingLink) {
+      throw new AppError('This student is already linked to your account', 409);
+    }
+
+    let result;
+    try {
+      result = await prisma.guardianLink.updateMany({
+        where: {
+          id: invite.id,
+          guardianId: null,
+          status: 'PENDING',
+          expiresAt: { gt: now },
+        },
+        data: {
+          guardianId: req.user.id,
+          status: 'VERIFIED',
+          linkedVia: 'invite_code',
+          verifiedAt: now,
+          expiresAt: null,
+        },
+      });
+    } catch (err) {
+      if (err.code === 'P2002') {
+        throw new AppError('This student is already linked to your account', 409);
+      }
+      throw err;
+    }
+
+    if (result.count !== 1) {
+      throw new AppError('Invite code expired or has already been used', 409);
+    }
+
+    res.json({ success: true, student });
+  } catch (err) {
+    next(err);
+  }
+}
+
 /** GET /api/guardian/students/:studentId/blocks - blocks for a linked student */
 async function getStudentBlocks(req, res, next) {
   try {
@@ -173,6 +249,7 @@ async function respondToAlert(req, res, next) {
 
 module.exports = {
   listStudents,
+  acceptInvite,
   getStudentBlocks,
   listAlerts,
   respondToAlert,

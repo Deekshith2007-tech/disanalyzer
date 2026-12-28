@@ -115,20 +115,22 @@ model User {
 model GuardianLink {
   id         String     @id @default(uuid()) @db.Uuid
   studentId  String     @db.Uuid
-  guardianId String     @db.Uuid
+  guardianId String?    @db.Uuid
   inviteCode String     @unique @db.Text
   status     LinkStatus @default(PENDING)
   linkedVia  String     @db.Text // "phone" | "email"
+  expiresAt  DateTime?
   verifiedAt DateTime?
   createdAt  DateTime   @default(now())
 
   student  User @relation("StudentLinks", fields: [studentId], references: [id], onDelete: Cascade)
-  guardian User @relation("GuardianLinks", fields: [guardianId], references: [id], onDelete: Cascade)
+  guardian User? @relation("GuardianLinks", fields: [guardianId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
   @@index([guardianId])
   @@index([inviteCode])
   @@index([status])
+  @@unique([studentId, guardianId])
 }
 
 model StudyBlock {

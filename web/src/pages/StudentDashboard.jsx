@@ -15,6 +15,7 @@ import {
   Smartphone,
   ShieldCheck,
   Users,
+  Copy,
 } from 'lucide-react';
 
 export default function StudentDashboard() {
@@ -23,6 +24,8 @@ export default function StudentDashboard() {
   const [activeBlock, setActiveBlock] = useState(null);
   const [loading, setLoading] = useState(true);
   const [guardianLinked, setGuardianLinked] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteLoading, setInviteLoading] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -66,6 +69,28 @@ export default function StudentDashboard() {
     }
   };
 
+  const generateGuardianInvite = async () => {
+    setInviteLoading(true);
+    try {
+      const res = await api.post('/auth/guardian-invite');
+      setInviteCode(res.data.inviteCode);
+      toast.success('Invite code ready to share with your parent or guardian.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not create an invite code.');
+    } finally {
+      setInviteLoading(false);
+    }
+  };
+
+  const copyInviteCode = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      toast.success('Invite code copied.');
+    } catch {
+      toast.error('Could not copy the code. Please select and copy it.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -94,6 +119,38 @@ export default function StudentDashboard() {
           </div>
         )}
       </div>
+
+      {!guardianLinked && (
+        <section className="card border border-amber-200 bg-amber-50">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-bold text-slate-900">Link a parent or guardian</h2>
+              <p className="mt-1 text-sm text-slate-700">
+                Generate a one-time code and share it with them. They can accept it from their Guardian Dashboard.
+                The code expires after 24 hours.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={generateGuardianInvite}
+              disabled={inviteLoading}
+              className="btn-primary shrink-0"
+            >
+              {inviteLoading ? 'Generating...' : inviteCode ? 'Show invite code' : 'Generate invite code'}
+            </button>
+          </div>
+          {inviteCode && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-white p-3">
+              <code className="break-all font-mono text-lg font-bold tracking-wider text-slate-900">
+                {inviteCode}
+              </code>
+              <button type="button" onClick={copyInviteCode} className="btn-outline">
+                <Copy className="mr-2 h-4 w-4" /> Copy code
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Status cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

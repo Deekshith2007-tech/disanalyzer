@@ -98,7 +98,7 @@ Open `android/DisanalyzerApp` in Android Studio.
 
 ### 1. Dual Login & Guardian Linking
 - Separate Student and Guardian roles with JWT auth.
-- Student links a guardian via email/phone + invite code (OTP-verified).
+- Student generates a 24-character invite code from the dashboard and shares it with their parent or guardian. The guardian signs in, enters the code on the Guardian Dashboard, and accepts the link. Codes expire after 24 hours.
 - No study block can start until a guardian is linked.
 
 ### 2. Study Time Scheduling
@@ -148,14 +148,15 @@ Open `android/DisanalyzerApp` in Android Studio.
 ## 🧪 Testing the Flow
 
 1. Start backend + web.
-2. Log in as **student**, link a **guardian** (invite code).
-3. Student schedules a focus block (Soft Copy mode).
-4. Log in as **guardian** on another browser — see the student's active block.
-5. At the scheduled start, the guardian receives an email. The student opens Schedule, selects **Share screen**, and approves the browser's screen-capture prompt. The guardian must accept the request in Disanalyzer before video is relayed.
-6. On Android, grant Usage Stats + Accessibility + Overlay permissions, start enforcement.
-7. During the block, open a distraction app → soft warning → hard lock → guardian gets flash alert.
-8. Guardian confirms block or dismisses via the web dashboard.
-9. At end time, block auto-releases and screen sharing ends.
+2. Log in as **student** and generate an invite code from the dashboard.
+3. Log in as **guardian**, enter the student's invite code on the Guardian Dashboard, and accept it.
+4. Student schedules a focus block (Soft Copy mode).
+5. Log in as **guardian** on another browser — see the student's active block.
+6. At the scheduled start, the guardian receives an email. The student opens Schedule, selects **Share screen**, and approves the browser's screen-capture prompt. The guardian must accept the request in Disanalyzer before video is relayed.
+7. On Android, grant Usage Stats + Accessibility + Overlay permissions, start enforcement.
+8. During the block, open a distraction app → soft warning → hard lock → guardian gets flash alert.
+9. Guardian confirms block or dismisses via the web dashboard.
+10. At end time, block auto-releases and screen sharing ends.
 
 ### Consent-based screen sharing
 

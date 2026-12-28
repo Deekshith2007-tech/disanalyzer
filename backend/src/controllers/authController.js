@@ -1,5 +1,6 @@
 const { prisma } = require('../config/db');
 const { hashPassword, comparePassword } = require('../utils/password');
+const crypto = require('crypto');
 const {
   generateTokens,
   verifyRefreshToken,
@@ -334,6 +335,48 @@ async function listLinkedGuardians(req, res, next) {
   }
 }
 
+/** POST /api/auth/guardian-invite */
+async function createGuardianInvite(req, res, next) {
+  try {
+    const now = new Date();
+    const activeInvite = await prisma.guardianLink.findFirst({
+      where: {
+        studentId: req.user.id,
+        guardianId: null,
+        status: 'PENDING',
+        expiresAt: { gt: now },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (activeInvite) {
+      return res.json({
+        success: true,
+        inviteCode: activeInvite.inviteCode,
+        expiresAt: activeInvite.expiresAt,
+      });
+    }
+
+    const invite = await prisma.guardianLink.create({
+      data: {
+        studentId: req.user.id,
+        inviteCode: crypto.randomBytes(12).toString('hex').toUpperCase(),
+        status: 'PENDING',
+        linkedVia: 'invite_code',
+        expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      inviteCode: invite.inviteCode,
+      expiresAt: invite.expiresAt,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   register,
   login,
@@ -345,4 +388,5 @@ module.exports = {
   updateProfile,
   updateNotificationPreferences,
   listLinkedGuardians,
+  createGuardianInvite,
 };

@@ -11,6 +11,8 @@ export default function GuardianDashboard() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('students');
+  const [inviteCode, setInviteCode] = useState('');
+  const [linking, setLinking] = useState(false);
   const screenVideoRef = useRef(null);
 
   useEffect(() => {
@@ -31,6 +33,21 @@ export default function GuardianDashboard() {
       toast.error('Failed to load linked students');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const acceptInvite = async (e) => {
+    e.preventDefault();
+    setLinking(true);
+    try {
+      const res = await api.post('/guardian/invites/accept', { inviteCode });
+      setInviteCode('');
+      toast.success(`${res.data.student.fullName} is now linked to your account.`);
+      await loadStudents();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not accept invite code.');
+    } finally {
+      setLinking(false);
     }
   };
 
@@ -56,6 +73,29 @@ export default function GuardianDashboard() {
           You have authority over {students.length} student(s)
         </div>
       </div>
+
+      <form onSubmit={acceptInvite} className="card space-y-3">
+        <div>
+          <h2 className="font-bold text-slate-900">Link a student</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Enter the invite code shared by the student to link their account.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            className="input font-mono uppercase"
+            aria-label="Student invite code"
+            placeholder="Paste 24-character invite code"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            autoComplete="off"
+            required
+          />
+          <button type="submit" className="btn-primary shrink-0" disabled={linking}>
+            {linking ? 'Linking...' : 'Accept invite'}
+          </button>
+        </div>
+      </form>
 
       {viewingBlockId && (
         <section className="card">

@@ -11,6 +11,7 @@ const {
   updateProfile,
   updateNotificationPreferences,
   listLinkedGuardians,
+  createGuardianInvite,
 } = require('../controllers/authController');
 const { authMiddleware, optionalAuth, requireRole } = require('../middleware/auth');
 const { handleValidationErrors } = require('../middleware/error');
@@ -41,6 +42,7 @@ router.post('/device-token', authMiddleware, registerDeviceToken);
 router.post('/logout', authMiddleware, logout);
 router.get('/me', authMiddleware, me);
 router.get('/linked-guardians', authMiddleware, requireRole('STUDENT'), listLinkedGuardians);
+router.post('/guardian-invite', authMiddleware, requireRole('STUDENT'), createGuardianInvite);
 router.patch(
   '/password',
   authMiddleware,
