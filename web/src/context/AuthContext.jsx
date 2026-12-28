@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-
-const API_BASE = '/api';
+import { API_BASE } from '../services/api';
 
 const AuthContext = createContext(null);
 

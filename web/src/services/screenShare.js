@@ -1,10 +1,13 @@
+const configuredWebSocketUrl = import.meta.env.VITE_WS_URL?.trim();
+
 export function createScreenShareSocket() {
   const token = localStorage.getItem('access_token');
   if (!token) throw new Error('Sign in again before starting screen sharing.');
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(
-    `${protocol}//${window.location.host}/ws`,
+    configuredWebSocketUrl?.replace(/\/+$/, '') ||
+      `${protocol}//${window.location.host}/ws`,
     ['disanalyzer', `auth.${token}`]
   );
 

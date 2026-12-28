@@ -168,6 +168,16 @@ Screen capture never starts silently at the scheduled time. The student must cli
 - True carrier "Class 0 / SIM flash" SMS is not available to third-party apps; we simulate it with FCM high-priority data messages + full-screen lock UI + SMS/email fallback.
 - iOS app blocking is limited by Screen Time / Family Controls; Android is the recommended first platform.
 
+## ☁️ Public Deployment
+
+The web frontend can be deployed on Netlify using `netlify.toml`. The Render Blueprint in `render.yaml` provisions the Express API, PostgreSQL, and Redis. Link this repository in Netlify and Render, then deploy the Blueprint from Render.
+
+After both services are created, set these frontend build environment variables in Netlify:
+- `VITE_API_BASE_URL`: the Render API URL followed by `/api` (for example, `https://your-api.onrender.com/api`)
+- `VITE_WS_URL`: the secure WebSocket URL ending in `/ws` (for example, `wss://your-api.onrender.com/ws`)
+
+Set Render's `CLIENT_URL` to the exact public Netlify site URL. Optional integrations (Firebase, Twilio, SendGrid, YouTube, and TURN) need their own credentials/configuration to work. The sample Render services use free plans: the API may sleep when idle, and the free PostgreSQL database expires after 30 days. Use persistent paid plans for production data.
+
 ## 📄 License
 
 MIT — Final Year Project
